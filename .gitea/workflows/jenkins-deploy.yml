@@ -1,0 +1,39 @@
+name: Jenkins Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build
+        run: |
+          go mod tidy
+          go build -ldflags "-s -w" -o jenkins233 ./cmd/jenkins233
+
+      - name: Trigger Jenkins Build
+        uses: ./
+        with:
+          action: build
+          project: ${{ github.event.repository.name }}
+
+      - name: Upload Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: jenkins233-${{ github.sha }}
+          path: jenkins233
