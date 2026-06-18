@@ -1,0 +1,21 @@
+jenkins:
+  url: https://jenkins.example.com
+  auth:
+    method: token
+    username: admin
+    token: your-api-token
+    password: ""
+
+projects:
+  - name: my-app
+    job: my-app-build
+    git: https://github.com/your-org/your-repo.git
+    pipeline:
+      build:
+        script: make build
+      post:
+        deploy:
+          - target: production
+            script: make deploy-prod
+          - target: staging
+            script: make deploy-staging
