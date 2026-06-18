@@ -5,6 +5,8 @@ import (
 	"os"
 
 	"github.com/neko233-com/jenkins233-cli/internal/version"
+	"github.com/neko233-com/jenkins233-cli/pkg/config"
+	"github.com/neko233-com/jenkins233-cli/pkg/jenkins"
 	"github.com/spf13/cobra"
 )
 
@@ -19,8 +21,33 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
+	rootCmd.PersistentFlags().StringP("config", "c", "", "Config file (default: ~/.jenkins233/config.yaml)")
+
 	rootCmd.AddCommand(versionCmd)
 	rootCmd.AddCommand(newAuthCmd())
+	rootCmd.AddCommand(newBuildCmd())
+	rootCmd.AddCommand(newJobCmd())
+	rootCmd.AddCommand(newBackupCmd())
+	rootCmd.AddCommand(newConfigCmd())
+	rootCmd.AddCommand(newUpdateCmd())
+}
+
+func strategyFromConfig(cfg *config.Config) (jenkins.Strategy, error) {
+	if cfg.Jenkins.URL == "" {
+		return nil, fmt.Errorf("jenkins URL not configured")
+	}
+	if cfg.Jenkins.Auth.Username == "" || cfg.Jenkins.Auth.Token == "" {
+		return nil, fmt.Errorf("auth credentials not configured")
+	}
+
+	client := jenkins.NewClient(cfg.Jenkins.URL, cfg.Jenkins.Auth.Username, cfg.Jenkins.Auth.Token)
+
+	info, err := client.DetectVersion()
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to Jenkins: %w", err)
+	}
+
+	return jenkins.NewStrategy(client, info.Version)
 }
 
 var versionCmd = &cobra.Command{
